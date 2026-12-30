@@ -19,11 +19,11 @@ if (-not (Test-Path $exe)) { Write-Output $compile; Write-Output ('RESULT|pass='
 
 try {
   $scan = & $exe $Drive 2>&1 | Out-String
-  Check 'scan-ok' ($scan -match '(?m)^OK ')
+  Check 'scan-dirs' ($scan -match '(?m)^DIRS=\d+')
   Check 'scan-records' ($scan -match '(?m)^RECORDS=\d+' -and [int64]([regex]::Match($scan, '(?m)^RECORDS=(\d+)').Groups[1].Value) -gt 0)
   Check 'scan-files' ($scan -match '(?m)^FILES=\d+')
   Check 'scan-exes' ($scan -match '(?m)^EXES=\d+')
-  Check 'scan-elapsed' ($scan -match '(?m)^ELAPSED_S=\d+')
+  Check 'scan-exedirs' ($scan -match '(?m)^EXEDIRS=\d+')
 
   $out = Join-Path ([IO.Path]::GetTempPath()) ('mftinv-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.jsonl.gz')
   $exp = & $exe $Drive $out 2>&1 | Out-String
