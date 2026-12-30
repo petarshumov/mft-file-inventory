@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile, scan the runner drive, validate the artifact
+        shell: powershell
+        run: ./tests/smoke.ps1
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with the Mono C# compiler (the scanner itself is Windows only)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-mcs
+          mcs -nologo -optimize+ -out:/tmp/mftinv.exe mftinv.cs
+          test -s /tmp/mftinv.exe && echo "compile ok"
