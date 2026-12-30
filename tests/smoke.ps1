@@ -25,6 +25,12 @@ try {
   Check 'scan-exes' ($scan -match '(?m)^EXES=\d+')
   Check 'scan-exedirs' ($scan -match '(?m)^EXEDIRS=\d+')
 
+  # The README's own example passes the drive with a trailing backslash.
+  $scanBs = & $exe ($Drive + '\') 2>&1 | Out-String
+  Check 'scan-accepts-trailing-backslash' ($scanBs -match '(?m)^RECORDS=\d+' -and $scanBs -notmatch 'ERR_')
+  $scanNoColon = & $exe $Drive.TrimEnd(':') 2>&1 | Out-String
+  Check 'scan-accepts-bare-letter' ($scanNoColon -match '(?m)^RECORDS=\d+' -and $scanBs -notmatch 'ERR_')
+
   $out = Join-Path ([IO.Path]::GetTempPath()) ('mftinv-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.jsonl.gz')
   $exp = & $exe $Drive $out 2>&1 | Out-String
   Check 'export-ok' ($exp -match '(?m)^OK ')

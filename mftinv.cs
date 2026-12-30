@@ -64,7 +64,7 @@ public static class MftFast {
             long len = 0;
             for (int x = 0; x < lb; x++) len |= ((long)b[o + i + x]) << (8 * x);
             i += lb;
-            if (ob == 0) { lcn = -1; runs.Add(new long[] { lcn, len }); continue; }
+            if (ob == 0) { runs.Add(new long[] { -1L, len }); continue; }
             long off = 0;
             for (int x = 0; x < ob; x++) off |= ((long)b[o + i + x]) << (8 * x);
             if ((b[o + i + ob - 1] & 0x80) != 0) for (int x = ob; x < 8; x++) off |= ((long)0xFF) << (8 * x);
@@ -94,7 +94,7 @@ public static class MftFast {
         r.IsDir = isDir;
         r.Seq = BitConverter.ToUInt16(b, o + 0x10);
         r.Base = BitConverter.ToUInt64(b, o + 0x20) & SEQMASK;
-        string bestName = null; int bestScore = -1;
+        string bestName = null; int bestScore = int.MinValue;
         ulong parent = 0; ushort parentSeq = 0;
         long fnLogical = 0, fnAllocated = 0, dataLogical = -1, dataAllocated = -1;
         int ap = BitConverter.ToUInt16(b, o + 20);
@@ -120,7 +120,7 @@ public static class MftFast {
                 int vo = ap + BitConverter.ToUInt16(b, o + ap + 0x14);
                 int nmLen = b[o + vo + 0x40];
                 int ns = b[o + vo + 0x41];
-                int score = (ns == 1) ? 100 + nmLen : (ns == 3) ? 50 + nmLen : (ns == 0) ? nmLen : nmLen - 100;
+                int score = (ns == 1) ? 100 + nmLen : (ns == 3) ? 50 + nmLen : (ns == 2) ? nmLen : (ns == 0) ? nmLen - 50 : nmLen - 100;
                 if (vo + 0x42 + nmLen * 2 <= bpr && nmLen > 0) {
                     string nm = Encoding.Unicode.GetString(b, o + vo + 0x42, nmLen * 2);
                     if (score > bestScore) {
@@ -250,7 +250,7 @@ public static class MftFast {
     }
 
     static string ParseVolume(string drive, Dictionary<ulong, Rec> all, Dictionary<ulong, string> dn, Dictionary<ulong, ulong> dp) {
-        if (!drive.EndsWith(":")) drive = drive + ":";
+        drive = drive.Trim().TrimEnd('\\'); if (!drive.EndsWith(":")) drive = drive + ":";
         EnablePriv("SeBackupPrivilege");
         var vol = CreateFileW(@"\\.\" + drive, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
         if (vol.IsInvalid) return "ERR_OPEN=" + Marshal.GetLastWin32Error() + " (run elevated: raw volume read needs admin)";
@@ -309,7 +309,7 @@ public static class MftFast {
     }
 
     public static string Export(string drive, string outPath) {
-        if (!drive.EndsWith(":")) drive = drive + ":";
+        drive = drive.Trim().TrimEnd('\\'); if (!drive.EndsWith(":")) drive = drive + ":";
         var all = new Dictionary<ulong, Rec>(3000000);
         var dn = new Dictionary<ulong, string>(500000);
         var dp = new Dictionary<ulong, ulong>(500000);
